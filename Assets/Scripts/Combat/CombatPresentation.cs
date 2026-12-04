@@ -312,7 +312,7 @@ public sealed class CombatPresentation : MonoBehaviour
         var unitRect = new Rect(0, 0, 1, 1);
         foreach (Collider solid in floor.transform.parent.GetComponentsInChildren<Collider>())
         {
-            if (solid == floor || solid.isTrigger || !solid.enabled) continue;
+            if (solid == floor || solid.isTrigger || !solid.enabled || solid.GetComponentInParent<AirBoundary>() != null) continue;
             Bounds bounds = solid.bounds;
             Vector2 min = CombatHUD.WorldToMinimap(new Vector3(bounds.min.x, 0, bounds.max.z), floor.bounds, unitRect);
             Vector2 max = CombatHUD.WorldToMinimap(new Vector3(bounds.max.x, 0, bounds.min.z), floor.bounds, unitRect);

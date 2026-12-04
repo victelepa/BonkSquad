@@ -30,7 +30,7 @@ public static class OnboardingValidation
     private static float completionObservedAt;
     private static bool practiceStunPrepared;
     private static int reportedStage = -1;
-    private static int turnWaypoint;
+    private static int turnWaypoint, entranceWaypoint;
     private static int stage, frames;
     private static double waitUntil, deadline;
     private static float timer, hitTime, stunTime, dizziness, gameTime;
@@ -445,7 +445,7 @@ public static class OnboardingValidation
                 var pad = GameObject.Find("Directional Boost Pad").GetComponentInChildren<MeshRenderer>().bounds;
                 var floorCollider = GameObject.Find("Arena Floor").GetComponent<Collider>();
                 Check(floorCollider.sharedMaterial == null || floorCollider.sharedMaterial.bounciness == 0f, "tutorial floor is non-bouncy");
-                var floor = floorCollider.bounds;
+                var floor = GameObject.Find("Arena Floor").GetComponent<Renderer>().bounds;
                 Check(pad.min.x >= floor.min.x && pad.max.x <= floor.max.x && pad.min.z >= floor.min.z
                     && pad.max.z <= floor.max.z, "directional pad is inside the arena");
                 originalInputSettings = InputSystem.settings;
@@ -482,9 +482,9 @@ public static class OnboardingValidation
             case 11:
                 if (Visible(root.Q("turn")))
                 {
-                    if (!CheckTutorialKeycaps(root.Q("turn"), "Space", "W", "A", "S", "D")) return;
+                    if (!CheckTutorialKeycaps(root.Q("turn"), "W", "A", "S", "D")) return;
                     Check(GameObject.Find("Turning Gate") == null, "turning lesson opens the passage gate");
-                    Check(root.Q("tutorial-demo").Q<Image>().image?.name == "Practice-3-Turn", "turning lesson plays its recorded demo");
+                    Check(!Visible(root.Q("tutorial-demo")), "straight connector no longer shows the curved-turn demo");
                     if (turnWaypoint == 0)
                     {
                         practicePlayer.ResetForEncounter(new Vector3(15f, 1.05f, 0f), Quaternion.LookRotation(Vector3.right));
@@ -493,12 +493,13 @@ public static class OnboardingValidation
                     FollowTurnRoute();
                     if (Visible(root.Q("practice-completed")))
                     {
-                        Check(practicePlayer.ActivePosition.z >= 18f, "turning lesson completes at the new arena entrance");
+                        Check(practicePlayer.ActivePosition.x >= 18.5f, "straight passage completes at the new arena entrance");
                         Press();
                     }
                     return;
                 }
                 if (!Visible(root.Q("low-speed-hit"))) return;
+                if (!FollowPracticeEntrance()) return;
                 var demo = root.Q("tutorial-demo");
                 var demoFrame = demo.Q<Image>();
                 if (demoFrame.image == null || demo.Q<Label>("tutorial-demo-caption").text != "Low-speed bounce") return;
@@ -508,7 +509,7 @@ public static class OnboardingValidation
             case 12:
                 if (!Visible(root.Q("practice-completed"))) return;
                 Check(collisionTarget != null && collisionTarget.HitPoints == collisionTarget.MaximumHitPoints
-                    && practicePlayer.CurrentPlanarVelocity.z < 0f, "low-speed contact reflects without damage");
+                    && practicePlayer.CurrentPlanarVelocity.z > 0f, "low-speed contact reflects without damage");
                 stage++; break;
             case 13:
                 if (!Visible(root.Q("high-speed-hit"))) return;
@@ -522,7 +523,7 @@ public static class OnboardingValidation
                 stage++; break;
             case 14:
                 if (!Visible(root.Q("high-speed-hit")) || !Visible(root.Q("practice-completed"))) return;
-                Check(practicePlayer.CurrentPlanarVelocity.z > 0f
+                Check(practicePlayer.CurrentPlanarVelocity.z < 0f
                     && UnityEngine.Object.FindObjectsByType<EnemyBumper>(FindObjectsSortMode.None).All(enemy => enemy.IsDefeated),
                     "high-speed contact defeats the target and preserves forward momentum");
                 stage++; break;
@@ -530,11 +531,11 @@ public static class OnboardingValidation
                 if (!Visible(root.Q("stun"))) return;
                 if (!practiceStunPrepared)
                 {
-                    // Keep the real buildup test in the new arena's clear east/west lane.
-                    practicePlayer.ResetForEncounter(new Vector3(18f, .5f, 32f), Quaternion.LookRotation(Vector3.right));
+                    // Keep the real buildup test in the clear north/south lane beside the enclosure.
+                    practicePlayer.ResetForEncounter(new Vector3(24f, .5f, 0f), Quaternion.identity);
                     practicePlayer.ToggleForm();
                     practicePlayer.GetComponentInChildren<BouncingBallController>()
-                        .EnterBallMode(Vector3.right * practicePlayer.SpeedSettings.MaximumSpeed);
+                        .EnterBallMode(Vector3.forward * practicePlayer.SpeedSettings.MaximumSpeed);
                     practiceStunPrepared = true;
                 }
                 if (!Visible(root.Q("stunned"))) return;
@@ -570,12 +571,12 @@ public static class OnboardingValidation
                 var enemies = UnityEngine.Object.FindObjectsByType<EnemyBumper>(FindObjectsSortMode.None);
                 Check(enemies.Length == 2 && enemies.Count(e => e.GetComponent<RunnerEnemy>() != null) == 1,
                     "Dash practice uses the formal Minion and Runner models");
-                practiceDashStart = new Vector3(18f, practicePlayer.ActivePosition.y, 29f);
+                practiceDashStart = new Vector3(34f, practicePlayer.ActivePosition.y, 9f);
                 practicePlayer.ResetForEncounter(practiceDashStart, Quaternion.identity);
                 practicePlayer.RestoreDashCheckpoint(new BonkRobotController.DashCheckpoint(1, 0f));
                 // Put both targets behind the practice wall so the first Dash cannot reach them.
                 for (int i = 0; i < enemies.Length; i++)
-                    enemies[i].transform.position = new Vector3(18f, enemies[i].transform.position.y, 43f + i * 2f);
+                    enemies[i].transform.position = new Vector3(34f + i * 2f, enemies[i].transform.position.y, -8f - i * 2f);
                 Physics.SyncTransforms();
                 Press();
                 stage++; break;
@@ -593,7 +594,7 @@ public static class OnboardingValidation
                 practicePlayer.ResetForEncounter(practiceDashStart, Quaternion.identity);
                 practiceDashTarget = UnityEngine.Object.FindObjectsByType<EnemyBumper>(FindObjectsSortMode.None)
                     .Single(e => e.GetComponent<RunnerEnemy>() == null);
-                practiceDashTarget.transform.position = new Vector3(18f, practiceDashTarget.transform.position.y, 36f);
+                practiceDashTarget.transform.position = new Vector3(34f, practiceDashTarget.transform.position.y, 3f);
                 Physics.SyncTransforms();
                 Press();
                 stage++; break;
@@ -624,44 +625,37 @@ public static class OnboardingValidation
     private static EnemyBumper StartCollisionPractice(float speed)
     {
         var target = UnityEngine.Object.FindObjectsByType<EnemyBumper>(FindObjectsSortMode.None).Single();
-        target.transform.position = new Vector3(18f, target.transform.position.y, 25f);
-        practicePlayer.ResetForEncounter(new Vector3(18f, .5f, 23f), Quaternion.identity);
+        target.transform.position = new Vector3(34f, target.transform.position.y, 3f);
+        practicePlayer.ResetForEncounter(new Vector3(34f, .5f, 6f), Quaternion.LookRotation(Vector3.back));
         practicePlayer.ToggleForm();
-        practicePlayer.GetComponentInChildren<BouncingBallController>().EnterBallMode(Vector3.forward * speed);
+        practicePlayer.GetComponentInChildren<BouncingBallController>().EnterBallMode(Vector3.back * speed);
         Physics.SyncTransforms();
         return target;
     }
 
     private static void FollowTurnRoute()
     {
-        Vector3 position = practicePlayer.ActivePosition;
-        Vector3 destination = new Vector3(18f, 0f, 0f);
-        if (turnWaypoint == 1 && position.x >= 17.8f) turnWaypoint = 2;
-        if (turnWaypoint == 2)
+        Press(practicePlayer.ActivePosition.x < 19.3f ? new[] { Key.D } : System.Array.Empty<Key>());
+    }
+
+    private static bool FollowPracticeEntrance()
+    {
+        if (entranceWaypoint == 0)
         {
-            float currentAngle = Mathf.Atan2(position.z - 6f, position.x - 18f) * Mathf.Rad2Deg;
-            if (currentAngle >= 29f) turnWaypoint = 3;
-            float angle = Mathf.Min(currentAngle + 6f, 30f);
-            float radius = 6f - .15f * Mathf.Clamp01(1f - Mathf.Abs(angle + 65f) / 20f)
-                + .15f * Mathf.Clamp01(1f - Mathf.Abs(angle + 15f) / 20f);
-            destination = new Vector3(18f + radius * Mathf.Cos(angle * Mathf.Deg2Rad), 0f,
-                6f + radius * Mathf.Sin(angle * Mathf.Deg2Rad));
+            practicePlayer.ResetForEncounter(new Vector3(23f, .5f, 0f), Quaternion.identity);
+            entranceWaypoint = 1;
         }
-        if (turnWaypoint == 3)
-        {
-            Vector3 start = new Vector3(23.196152f, 0f, 9f);
-            Vector3 end = new Vector3(18f, 0f, 19f);
-            Vector3 direction = (end - start).normalized;
-            float progress = Vector3.Dot(PlayerMovementMath.Planar(position - start), direction);
-            destination = start + direction * Mathf.Clamp(progress + .9f, 0f, Vector3.Distance(start, end));
-        }
-        Vector3 offset = destination - position;
+        var points = new[] { new Vector3(26f, 0f, 9f), new Vector3(34f, 0f, 9f), new Vector3(34f, 0f, 6f) };
+        if (entranceWaypoint > points.Length) { Press(); return true; }
+        Vector3 delta = points[entranceWaypoint - 1] - practicePlayer.ActivePosition;
+        if (PlayerMovementMath.Planar(delta).magnitude < .35f) { entranceWaypoint++; return false; }
         var keys = new System.Collections.Generic.List<Key>();
-        if (offset.x > .05f) keys.Add(Key.D);
-        if (offset.x < -.05f) keys.Add(Key.A);
-        if (offset.z > .05f) keys.Add(Key.W);
-        if (offset.z < -.05f) keys.Add(Key.S);
+        if (delta.x > .15f) keys.Add(Key.D);
+        if (delta.x < -.15f) keys.Add(Key.A);
+        if (delta.z > .15f) keys.Add(Key.W);
+        if (delta.z < -.15f) keys.Add(Key.S);
         Press(keys.ToArray());
+        return false;
     }
 
     private static void ValidateRobotGroundContacts()

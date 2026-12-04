@@ -111,7 +111,6 @@ public sealed class TutorialLevel : MonoBehaviour
         step = next;
         demo.Show(next switch
         {
-            Step.Turn => TutorialDemoHud.Sequence.Turn,
             Step.LowSpeedHit => TutorialDemoHud.Sequence.LowSpeed,
             Step.HighSpeedHit => TutorialDemoHud.Sequence.HighSpeed,
             Step.Dash => TutorialDemoHud.Sequence.Dash,

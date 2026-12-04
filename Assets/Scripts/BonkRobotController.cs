@@ -21,7 +21,8 @@ public class BonkRobotController : MonoBehaviour
     public float PhaseTimeRemaining { get; private set; }
     public event System.Action SwitchedToRobotManually;
     public bool IsEncounterLocked { get; private set; }
-    public bool CanAcceptPlayerInput => !IsEncounterLocked && !IsSnared && DizzinessPhase != PlayerDizzinessPhase.Stunned;
+    public bool IsAirBoundaryFalling { get; private set; }
+    public bool CanAcceptPlayerInput => !IsEncounterLocked && !IsSnared && !IsAirBoundaryFalling && DizzinessPhase != PlayerDizzinessPhase.Stunned;
     public Vector3 ActivePosition => IsBallForm ? ballForm.transform.position : standingForm.transform.position;
 
     [Header("Damage Knockback")]
@@ -147,7 +148,7 @@ public class BonkRobotController : MonoBehaviour
 
     public void ApplyDamageKnockback(Vector3 sourcePosition)
     {
-        if (IsEncounterLocked || knockbackStrength <= 0f) return;
+        if (IsEncounterLocked || IsAirBoundaryFalling || knockbackStrength <= 0f) return;
         Vector3 direction = PlayerMovementMath.Planar(ActivePosition - sourcePosition);
         if (direction.sqrMagnitude < .0001f)
         {
@@ -164,6 +165,7 @@ public class BonkRobotController : MonoBehaviour
 
     public void ResetForEncounter(Vector3 position, Quaternion rotation)
     {
+        IsAirBoundaryFalling = false;
         EndHitStop();
         hitShakeUntil = float.NegativeInfinity;
         snaredUntil = netImmuneUntil = float.NegativeInfinity;
@@ -183,6 +185,14 @@ public class BonkRobotController : MonoBehaviour
         cameraVelocity = Vector3.zero;
         if (cameraTransform != null) cameraFollowPosition = cameraTransform.position;
     }
+
+    internal void BeginAirBoundaryFall()
+    {
+        IsAirBoundaryFalling = true;
+        knockbackUntil = 0f;
+    }
+
+    internal void EndAirBoundaryFall() => IsAirBoundaryFalling = false;
 
     [Header("Forms")]
     [SerializeField] private GameObject standingForm;

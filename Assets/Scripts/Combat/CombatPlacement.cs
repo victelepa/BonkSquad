@@ -65,6 +65,34 @@ public sealed class CombatPlacement : MonoBehaviour
         int blocked = PlaceOpeningPositions(anchors, specialistCount, playerStart, radius, height, minionRadius,
             minionHeight, null, specialists, minions);
         if (blocked < 0) return true;
+        // Scenery edits and loose bodies can invalidate an anchor. Preserve its local post when possible.
+        specialists.Clear();
+        minions.Clear();
+        bool repaired = true;
+        for (int i = 0; i < anchors.Length; i++)
+        {
+            bool placed = false;
+            Vector3 origin = new Vector3(anchors[i].x, arenaFloor.bounds.max.y, anchors[i].y);
+            for (float distance = 0f; distance <= 4f * Diameter && !placed; distance += .5f * Diameter)
+            {
+                int samples = distance == 0f ? 1 : 24;
+                for (int sample = 0; sample < samples && !placed; sample++)
+                {
+                    float angle = sample * Mathf.PI * 2f / samples;
+                    Vector3 point = origin + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * distance;
+                    placed = i < specialistCount
+                        ? ValidWavePoint(point, playerStart, radius, height, specialists)
+                        : TryMinionPoint(point, playerStart, specialists, minionRadius, minionHeight, minions);
+                    if (placed && i < specialistCount) specialists.Add(point);
+                }
+            }
+            if (!placed) { repaired = false; break; }
+        }
+        if (repaired) return true;
+        // If a whole post is covered, retain a playable roster in the map's authored open regions.
+        if (TryWavePositions(specialistCount, playerStart, radius, height, random ?? new System.Random(), out specialists)
+            && TryDistributedMinions(minionCount, playerStart, specialists, minionRadius, minionHeight,
+                random ?? new System.Random(), out minions)) return true;
         Debug.LogWarning($"Opening spawn {blocked + 1} at {anchors[blocked]} is blocked.", this);
         return false;
     }

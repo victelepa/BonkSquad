@@ -35,6 +35,7 @@ public class PlayerController : MonoBehaviour
 
     public void ApplyKnockback(Vector3 direction, float strength)
     {
+        if (speedSystem != null && speedSystem.IsAirBoundaryFalling) return;
         planarVelocity = PlayerMovementMath.KnockbackVelocity(planarVelocity, direction, strength, SpeedSettings.MaximumSpeed);
         carryingMomentum = true;
         driftBoostEligible = false;
@@ -88,6 +89,15 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (speedSystem != null && speedSystem.IsAirBoundaryFalling)
+        {
+            planarVelocity = Vector3.zero;
+            carryingMomentum = driftBoostEligible = false;
+            verticalVelocity = Mathf.Min(verticalVelocity, -2f) + Physics.gravity.y * Time.deltaTime;
+            controller.Move(Vector3.up * verticalVelocity * Time.deltaTime);
+            if (controller.isGrounded) speedSystem.EndAirBoundaryFall();
+            return;
+        }
         if (speedSystem != null && (speedSystem.IsEncounterLocked || speedSystem.IsSnared)) return;
         if (controlLocked && (speedSystem == null || !speedSystem.IsKnockedBack))
         {
@@ -145,6 +155,16 @@ public class PlayerController : MonoBehaviour
 
     private void OnControllerColliderHit(ControllerColliderHit hit)
     {
+        if (hit.collider.GetComponentInParent<AirBoundary>() != null)
+        {
+            planarVelocity = Vector3.zero;
+            carryingMomentum = driftBoostEligible = false;
+            verticalVelocity = Mathf.Min(verticalVelocity, -2f);
+            resolvedSideHit = true;
+            speedSystem?.BeginAirBoundaryFall();
+            return;
+        }
+        if (speedSystem != null && speedSystem.IsAirBoundaryFalling) return;
         if (controlLocked && (speedSystem == null || !speedSystem.IsKnockedBack)) return;
         hit.collider.GetComponentInParent<EnemyBumper>()?.ContactPlayer(GetComponentInParent<PlayerHealth>());
         // Mesh-floor contacts can have small sideways normals at triangle edges.

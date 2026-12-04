@@ -115,6 +115,13 @@ public class EnemyBumper : MonoBehaviour
         arenaMax = encounter.Placement.ArenaMax;
     }
 
+    public void SetPatrolArea(Vector3 center, Vector2 halfExtents)
+    {
+        Vector2 point = new Vector2(center.x, center.z);
+        arenaMin = Vector2.Max(arenaMin, point - halfExtents);
+        arenaMax = Vector2.Min(arenaMax, point + halfExtents);
+    }
+
     public void ContactPlayer(PlayerHealth health)
     {
         if (!contactDamage || isDefeated || health == null || (Encounter != null && !Encounter.IsCombatActive)) return;

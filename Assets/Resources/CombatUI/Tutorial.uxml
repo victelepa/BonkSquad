@@ -25,18 +25,18 @@
                     <ui:Label text="Roll into a wall. The wall reflects your direction so you can keep moving after the bounce." class="tutorial-copy" />
                 </ui:VisualElement>
                 <ui:VisualElement name="turn" class="hidden" picking-mode="Ignore">
-                    <ui:Label text="Turn in robot form" class="tutorial-title" />
-                    <ui:Label text="The gate is open. Switch to robot form to turn more easily, then follow the curved passage to the enemy." class="tutorial-copy" />
-                    <ui:Instance template="input-hints" class="input-hints show-form show-move" picking-mode="Ignore" />
+                    <ui:Label text="Reach the practice arena" class="tutorial-title" />
+                    <ui:Label text="The gate is open. Follow the straight passage to the next practice area." class="tutorial-copy" />
+                    <ui:Instance template="input-hints" class="input-hints show-move" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement name="low-speed-hit" class="hidden" picking-mode="Ignore">
                     <ui:Label text="Bounce off an enemy" class="tutorial-title" />
-                    <ui:Label text="Roll slowly into the basic minion. Below its speed threshold, the hit deals no damage and the ball bounces back. Switch to robot form to slow down if needed." class="tutorial-copy" />
+                    <ui:Label text="Go around the wall to reach the minion. Roll into it slowly to bounce without dealing damage. Switch to robot form to brake and face the entrance, then switch back to roll in." class="tutorial-copy" />
                     <ui:Instance template="input-hints" class="input-hints show-form" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement name="high-speed-hit" class="hidden" picking-mode="Ignore">
                     <ui:Label text="Break through an enemy" class="tutorial-title" />
-                    <ui:Label text="Build speed until the Cosmos trail appears, then hit the basic minion. The ball defeats it in one hit and rolls through." class="tutorial-copy" />
+                    <ui:Label text="Turn through the entrance, build speed until the Cosmos trail appears, then hit the minion. The ball defeats it in one hit and rolls through." class="tutorial-copy" />
                     <ui:Label name="enemy-trail-hints" text="Cosmos or Dark can defeat basic minions. Some arena enemies need several hits." class="tutorial-copy practice-trail-hints" />
                 </ui:VisualElement>
                 <ui:VisualElement name="stun" class="hidden" picking-mode="Ignore">

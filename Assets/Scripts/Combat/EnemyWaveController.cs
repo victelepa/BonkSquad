@@ -34,6 +34,10 @@ public sealed class EnemyWaveController : MonoBehaviour
         [Min(0)] public int count;
         [Min(1f)] public float seconds = 180f;
         public Vector2[] openingPositions;
+        public ArenaLayout layout;
+        [Tooltip("Optional local patrol half-extents for each opening enemy; zero holds that post.")]
+        public Vector2[] patrolHalfExtents;
+        public float[] openingYaw;
         public EnemyGroup[] additionalGroups = Array.Empty<EnemyGroup>();
 
         public List<EnemyBumper> SpawnList()
@@ -133,8 +137,7 @@ public sealed class EnemyWaveController : MonoBehaviour
         transientRoot = new GameObject("Wave Hazards and Drops").transform;
         transientRoot.SetParent(transform, false);
         health.Damaged += OnPlayerDamaged;
-        pillars = placement.Floor.transform.parent.GetComponentsInChildren<TopplingPillar>();
-        physicsProps = placement.Floor.transform.parent.GetComponentInChildren<ArenaPhysicsProps>();
+        ApplyWaveLayout();
         scoring.DashUsesEarned += OnDashUsesEarned;
         player.ConfigureEncounter(this);
         player.GetComponentInChildren<BouncingBallController>(true).ConfigureEncounter(this);
@@ -168,6 +171,7 @@ public sealed class EnemyWaveController : MonoBehaviour
     {
         if (IsCombatActive) return;
         Cleanup();
+        ApplyWaveLayout();
         player.ResetForEncounter(playerStart, playerRotation);
         List<EnemyBumper> spawnList = CurrentWave.SpawnList();
         scoreGoal = CalculateScoreGoal(spawnList.Count);
@@ -215,16 +219,45 @@ public sealed class EnemyWaveController : MonoBehaviour
         for (int i = 0; i < spawnList.Count; i++)
         {
             var enemy = SpawnEnemy(spawnList[i], points[i], false);
+            ConfigurePost(enemy, i, points[i]);
             if (CurrentWave.openingPositions == null || CurrentWave.openingPositions.Length == 0) continue;
             float offset = (float)random.NextDouble() * 3f;
             if (enemy.TryGetComponent<MortarEnemy>(out var mortar)) mortar.DelayFirstShot(offset);
             if (enemy.TryGetComponent<NetShooterEnemy>(out var netShooter)) netShooter.DelayFirstShot(offset);
         }
-        foreach (Vector3 point in basicPoints)
+        for (int i = 0; i < basicPoints.Count; i++)
         {
+            Vector3 point = basicPoints[i];
             EnemyBumper minion = SpawnEnemy(minionPrefab, point, false);
             minion.ConfigureCombat(1, true, placement.Diameter * CurrentWave.minionSpeedInDiameters, true, placement.ArenaMin, placement.ArenaMax);
+            ConfigurePost(minion, spawnList.Count + i, point);
         }
+    }
+
+    private void ConfigurePost(EnemyBumper enemy, int index, Vector3 point)
+    {
+        var areas = CurrentWave.patrolHalfExtents;
+        if (areas != null && index < areas.Length)
+        {
+            if (areas[index] == Vector2.zero) enemy.SetMoveSpeed(0f);
+            else enemy.SetPatrolArea(point, areas[index]);
+        }
+        var facing = CurrentWave.openingYaw;
+        if (facing != null && index < facing.Length) enemy.transform.rotation = Quaternion.Euler(0f, facing[index], 0f);
+    }
+
+    private void ApplyWaveLayout()
+    {
+        if (CurrentWave.layout != null)
+        {
+            foreach (var definition in waves)
+                if (definition.layout != null) definition.layout.gameObject.SetActive(definition.layout == CurrentWave.layout);
+            CurrentWave.layout.Apply(placement);
+        }
+        pillars = placement.Floor.transform.parent.GetComponentsInChildren<TopplingPillar>();
+        physicsProps = placement.Floor.transform.parent.GetComponentInChildren<ArenaPhysicsProps>();
+        Physics.SyncTransforms();
+        NotifyObstacleMoved();
     }
 
     private EnemyBumper SpawnEnemy(EnemyBumper prefab, Vector3 point, bool minion)
@@ -321,6 +354,8 @@ public sealed class EnemyWaveController : MonoBehaviour
         if (State != EnemyWaveState.Cleared) return;
         Cleanup();
         WaveIndex++;
+        player.ResetForEncounter(playerStart, playerRotation);
+        ApplyWaveLayout();
         TimeRemaining = CurrentWave.seconds;
         SetState(EnemyWaveState.Introduction);
     }
@@ -395,6 +430,7 @@ public sealed class EnemyWaveController : MonoBehaviour
         Cleanup();
         WaveIndex = 0;
         player.ResetForEncounter(playerStart, playerRotation);
+        ApplyWaveLayout();
         health.ResetHealth();
         TimeRemaining = CurrentWave.seconds;
         SetState(EnemyWaveState.Introduction);

@@ -39,6 +39,7 @@ public class BouncingBallController : MonoBehaviour
     private BonkRobotController speedSystem;
 
     private Vector3 simulationVelocity;
+    private Vector3 airDropPosition;
     private PhysicsMaterial frictionlessMaterial;
     private EnemyWaveController encounter;
     private readonly HashSet<Collider> contactSurfaces = new HashSet<Collider>();
@@ -128,6 +129,7 @@ public class BouncingBallController : MonoBehaviour
 
     public void ApplyKnockback(Vector3 direction, float strength)
     {
+        if (speedSystem != null && speedSystem.IsAirBoundaryFalling) return;
         InitializeBody();
         simulationVelocity = PlayerMovementMath.KnockbackVelocity(simulationVelocity, direction, strength, SpeedSettings.MaximumSpeed);
         SetPlanarVelocity(simulationVelocity);
@@ -191,6 +193,16 @@ public class BouncingBallController : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (speedSystem != null && speedSystem.IsAirBoundaryFalling)
+        {
+            rb.position = new Vector3(airDropPosition.x, rb.position.y, airDropPosition.z);
+            simulationVelocity = Vector3.zero;
+            dashInProgress = false;
+            AccelerationEfficiency01 = 0f;
+            rb.linearVelocity = new Vector3(0f, Mathf.Min(rb.linearVelocity.y, -2f), 0f);
+            rb.angularVelocity = Vector3.zero;
+            return;
+        }
         if (speedSystem != null && (speedSystem.IsEncounterLocked || speedSystem.IsSnared))
         {
             SetPlanarVelocity(Vector3.zero);
@@ -308,6 +320,25 @@ public class BouncingBallController : MonoBehaviour
 
     private void ResolveCollision(Collision collision)
     {
+        var airBoundary = collision.collider.GetComponentInParent<AirBoundary>();
+        if (airBoundary != null)
+        {
+            rb.position = airBoundary.KeepInside(rb.position, BallRadius, collision.GetContact(0).normal);
+            airDropPosition = rb.position;
+            simulationVelocity = Vector3.zero;
+            dashInProgress = false;
+            rb.linearVelocity = new Vector3(0f, Mathf.Min(rb.linearVelocity.y, -2f), 0f);
+            rb.angularVelocity = Vector3.zero;
+            speedSystem?.BeginAirBoundaryFall();
+            return;
+        }
+        if (speedSystem != null && speedSystem.IsAirBoundaryFalling)
+        {
+            SetPlanarVelocity(Vector3.zero);
+            for (int i = 0; i < collision.contactCount; i++)
+                if (collision.GetContact(i).normal.y > .6f) speedSystem.EndAirBoundaryFall();
+            return;
+        }
         EnemyBumper enemy =
             collision.collider.GetComponentInParent<EnemyBumper>();
 

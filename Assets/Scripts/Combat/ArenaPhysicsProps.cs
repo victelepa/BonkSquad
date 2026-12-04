@@ -45,6 +45,7 @@ public sealed class ArenaPhysicsProps : MonoBehaviour
 
     public void ResetLayout()
     {
+        foreach (var gate in GetComponentsInChildren<BreakawayGate>(true)) gate.ResetGate();
         for (int i = 0; i < bodies.Length; i++)
         {
             Rigidbody body = bodies[i];

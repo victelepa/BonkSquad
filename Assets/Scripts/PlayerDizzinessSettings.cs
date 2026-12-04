@@ -12,7 +12,7 @@ public enum PlayerDizzinessPhase
 public sealed class PlayerDizzinessSettings
 {
     [Header("Dizziness Meter")]
-    [Min(1f)] [SerializeField] private float maximumDizziness = 100f;
+    [Min(1f)] [SerializeField] private float maximumDizziness = 70f;
     [Tooltip("Use the small-enemy kill speed as the high-speed threshold.")]
     [SerializeField] private bool useSmallEnemyKillSpeed = true;
     [Min(0.01f)] [SerializeField] private float highSpeedThreshold = 8f;
@@ -53,7 +53,7 @@ public sealed class PlayerDizzinessSettings
     public void Validate()
     {
         buildupDurationMultiplier = Mathf.Max(.1f, FiniteOr(buildupDurationMultiplier, 2f));
-        maximumDizziness = Mathf.Max(1f, FiniteOr(maximumDizziness, 100f));
+        maximumDizziness = Mathf.Max(1f, FiniteOr(maximumDizziness, 70f));
         highSpeedThreshold = Mathf.Max(0.01f, FiniteOr(highSpeedThreshold, 8f));
         ballLowSpeedRecovery = Mathf.Max(0f, FiniteOr(ballLowSpeedRecovery, 3f));
         robotRecovery = Mathf.Max(0f, FiniteOr(robotRecovery, 25f));
