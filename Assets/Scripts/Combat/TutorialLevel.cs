@@ -152,7 +152,8 @@ public sealed class TutorialLevel : MonoBehaviour
     {
         for (int i = 0; i < practiceTargets.Length; i++)
         {
-            if (step != Step.Dash && !practiceTargets[i].IsSmallEnemy) continue;
+            // The basic minion is the first target; Dash also introduces the Runner.
+            if (step != Step.Dash && i > 0) continue;
             if (liveTargets[i] != null && !liveTargets[i].IsDefeated) continue;
             // Keep a target available if the player bonks it before trying Dash.
             var target = Instantiate(practiceTargets[i], practiceTargets[i].transform.parent);

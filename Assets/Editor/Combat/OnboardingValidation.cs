@@ -516,8 +516,8 @@ public static class OnboardingValidation
                 if (highSpeedDemo.Q<Label>("tutorial-demo-caption").text != "High-speed breakthrough") return;
                 Check(highSpeedDemo.Q<Image>().image?.name == "Practice-4-Cosmos", "the second high-speed clip plays in the demo HUD");
                 var trailHint = root.Q<Label>("enemy-trail-hints").text;
-                Check(trailHint.Contains("Cosmos or Dark for small enemies") && trailHint.Contains("Large enemies need the faster Dark trail"),
-                    "high-speed practice describes the trails for small and large enemies");
+                Check(trailHint.Contains("Cosmos or Dark can defeat basic minions") && trailHint.Contains("Some arena enemies need several hits"),
+                    "high-speed practice describes the current arena enemies");
                 StartCollisionPractice(practicePlayer.SpeedSettings.SmallEnemyKillSpeed + 1f);
                 stage++; break;
             case 14:
@@ -568,7 +568,8 @@ public static class OnboardingValidation
                 Check(root.Q("dash-uses").childCount == practicePlayer.DashUsesPerRun
                     && !root.Q<Label>("dash-status").text.Contains("/"), "tutorial Dash HUD uses the arena's circles and status");
                 var enemies = UnityEngine.Object.FindObjectsByType<EnemyBumper>(FindObjectsSortMode.None);
-                Check(enemies.Length == 2 && enemies.Count(e => e.IsSmallEnemy) == 1, "one basic small and one basic large enemy");
+                Check(enemies.Length == 2 && enemies.Count(e => e.GetComponent<RunnerEnemy>() != null) == 1,
+                    "Dash practice uses the formal Minion and Runner models");
                 practiceDashStart = new Vector3(18f, practicePlayer.ActivePosition.y, 29f);
                 practicePlayer.ResetForEncounter(practiceDashStart, Quaternion.identity);
                 practicePlayer.RestoreDashCheckpoint(new BonkRobotController.DashCheckpoint(1, 0f));
@@ -590,7 +591,8 @@ public static class OnboardingValidation
                 if (Time.time - practiceDashAttemptedAt < 1f) return;
                 Check(practicePlayer.DashUsesRemaining == 0 && Visible(root.Q("dash")), "a Dash blocked by the wall does not finish practice");
                 practicePlayer.ResetForEncounter(practiceDashStart, Quaternion.identity);
-                practiceDashTarget = UnityEngine.Object.FindObjectsByType<EnemyBumper>(FindObjectsSortMode.None).First(e => e.IsSmallEnemy);
+                practiceDashTarget = UnityEngine.Object.FindObjectsByType<EnemyBumper>(FindObjectsSortMode.None)
+                    .Single(e => e.GetComponent<RunnerEnemy>() == null);
                 practiceDashTarget.transform.position = new Vector3(18f, practiceDashTarget.transform.position.y, 36f);
                 Physics.SyncTransforms();
                 Press();

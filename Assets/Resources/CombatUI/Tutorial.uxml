@@ -31,13 +31,13 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="low-speed-hit" class="hidden" picking-mode="Ignore">
                     <ui:Label text="Bounce off an enemy" class="tutorial-title" />
-                    <ui:Label text="Roll slowly into the small enemy. Below its speed threshold, the hit deals no damage and the ball bounces back. Switch to robot form to slow down if needed." class="tutorial-copy" />
+                    <ui:Label text="Roll slowly into the basic minion. Below its speed threshold, the hit deals no damage and the ball bounces back. Switch to robot form to slow down if needed." class="tutorial-copy" />
                     <ui:Instance template="input-hints" class="input-hints show-form" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement name="high-speed-hit" class="hidden" picking-mode="Ignore">
                     <ui:Label text="Break through an enemy" class="tutorial-title" />
-                    <ui:Label text="Build speed until the Cosmos trail appears, then hit the small enemy. The ball defeats it in one hit and rolls through." class="tutorial-copy" />
-                    <ui:Label name="enemy-trail-hints" text="Cosmos or Dark for small enemies. Large enemies need the faster Dark trail." class="tutorial-copy practice-trail-hints" />
+                    <ui:Label text="Build speed until the Cosmos trail appears, then hit the basic minion. The ball defeats it in one hit and rolls through." class="tutorial-copy" />
+                    <ui:Label name="enemy-trail-hints" text="Cosmos or Dark can defeat basic minions. Some arena enemies need several hits." class="tutorial-copy practice-trail-hints" />
                 </ui:VisualElement>
                 <ui:VisualElement name="stun" class="hidden" picking-mode="Ignore">
                     <ui:Label text="Experience dizziness" class="tutorial-title" />

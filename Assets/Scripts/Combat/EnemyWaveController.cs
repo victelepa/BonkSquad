@@ -81,6 +81,7 @@ public sealed class EnemyWaveController : MonoBehaviour
     private readonly HashSet<EnemyBumper> minions = new HashSet<EnemyBumper>();
     private Transform enemyRoot, transientRoot;
     private TopplingPillar[] pillars;
+    private ArenaPhysicsProps physicsProps;
     public event Action ObstacleMoved;
     public event Action<Vector3, int> ScoreEarned;
     internal void NotifyObstacleMoved() => ObstacleMoved?.Invoke();
@@ -133,6 +134,7 @@ public sealed class EnemyWaveController : MonoBehaviour
         transientRoot.SetParent(transform, false);
         health.Damaged += OnPlayerDamaged;
         pillars = placement.Floor.transform.parent.GetComponentsInChildren<TopplingPillar>();
+        physicsProps = placement.Floor.transform.parent.GetComponentInChildren<ArenaPhysicsProps>();
         scoring.DashUsesEarned += OnDashUsesEarned;
         player.ConfigureEncounter(this);
         player.GetComponentInChildren<BouncingBallController>(true).ConfigureEncounter(this);
@@ -404,6 +406,7 @@ public sealed class EnemyWaveController : MonoBehaviour
         enemies.Clear(); minions.Clear();
         nextMinionPatrol = 0;
         ClearChildren(enemyRoot); ClearChildren(transientRoot);
+        if (physicsProps != null) physicsProps.ResetLayout();
         if (pillars == null) return;
         foreach (var pillar in pillars) pillar.ResetPillar();
         Physics.SyncTransforms();
