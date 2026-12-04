@@ -1988,6 +1988,10 @@ MonoBehaviour:
     stunDuration: 3.5
   knockbackStrength: 6
   knockbackRecoverySeconds: 0.2
+  hitStopSeconds: 0.06
+  hitStopTimeScale: 0.02
+  hitShakeSeconds: 0.18
+  hitShakeDistance: 0.16
   dashUsesPerRun: 4
   dashCooldownSeconds: 5
   standingForm: {fileID: 8010478777230637956}

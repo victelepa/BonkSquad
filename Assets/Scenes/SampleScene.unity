@@ -1254,6 +1254,10 @@ MonoBehaviour:
     warningDuration: 2.5
     stunDuration: 2.5
   standingForm: {fileID: 1179798299}
+  hitStopSeconds: 0.06
+  hitStopTimeScale: 0.02
+  hitShakeSeconds: 0.18
+  hitShakeDistance: 0.16
   ballForm: {fileID: 1678529257}
   ballController: {fileID: 1678529259}
   standingController: {fileID: 0}

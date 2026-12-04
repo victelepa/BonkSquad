@@ -314,6 +314,7 @@ public class BouncingBallController : MonoBehaviour
         bool rejectedHit = false;
         if (enemy != null)
         {
+            if (enemy.IsDefeated) return;
             if (!resolvedEnemies.Add(enemy)) return;
             if (contactEnemies.Add(enemy))
             {
@@ -333,6 +334,7 @@ public class BouncingBallController : MonoBehaviour
                     EnemyImpact?.Invoke(enemy, hit);
                     return;
                 }
+                if (hit == EnemyHitResult.Damaged) EnemyImpact?.Invoke(enemy, hit);
             }
         }
         if (enemy != null) enemy.ContactPlayer(GetComponentInParent<PlayerHealth>());
@@ -411,7 +413,8 @@ public class BouncingBallController : MonoBehaviour
         if (Physics.Linecast(origin, target.bounds.center, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
             hit.collider.GetComponentInParent<EnemyBumper>() != enemy) return;
         resolvedEnemies.Add(enemy);
-        encounter.TryBonk(enemy, simulationVelocity.magnitude, SpeedSettings);
+        EnemyHitResult result = encounter.TryBonk(enemy, simulationVelocity.magnitude, SpeedSettings);
+        if (result != EnemyHitResult.Rejected) EnemyImpact?.Invoke(enemy, result);
     }
     private void LateUpdate()
     {

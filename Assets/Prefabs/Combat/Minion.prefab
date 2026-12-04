@@ -198,3 +198,6 @@ MonoBehaviour:
   maximumHitPoints: 1
   contactDamage: 1
   showHealthBar: 1
+  hitWhiteSeconds: 0.1
+  hitSquashSeconds: 0.22
+  hitSquashAmount: 0.3

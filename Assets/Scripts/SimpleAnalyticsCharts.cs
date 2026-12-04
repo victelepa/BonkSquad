@@ -23,7 +23,8 @@ public sealed class SimpleAnalyticsCharts : MonoBehaviour
 
         if (!IsVisible)
         {
-            previousTimeScale = Time.timeScale;
+            BonkRobotController player = FindFirstObjectByType<BonkRobotController>();
+            previousTimeScale = player != null ? player.TimeScaleForPause : Time.timeScale;
             canvasRoot.SetActive(true);
         }
 

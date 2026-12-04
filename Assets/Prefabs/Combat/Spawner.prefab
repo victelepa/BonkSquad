@@ -291,6 +291,9 @@ MonoBehaviour:
   maximumHitPoints: 2
   contactDamage: 0
   showHealthBar: 1
+  hitWhiteSeconds: 0.1
+  hitSquashSeconds: 0.22
+  hitSquashAmount: 0.3
 --- !u!114 &1813244146459422921
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -130,7 +130,7 @@ public sealed class CombatPresentation : MonoBehaviour
     {
         if (!ownsPause)
         {
-            savedTimeScale = Time.timeScale;
+            savedTimeScale = run.Player.TimeScaleForPause;
             ownsPause = true;
         }
         Time.timeScale = 0f;

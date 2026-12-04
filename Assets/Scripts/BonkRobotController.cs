@@ -30,6 +30,19 @@ public class BonkRobotController : MonoBehaviour
     private float knockbackUntil;
     public bool IsKnockedBack => Time.time < knockbackUntil;
 
+    [Header("Enemy Hit Feedback")]
+    [Min(0f)] [SerializeField] private float hitStopSeconds = .06f;
+    [Range(.01f, .5f)] [SerializeField] private float hitStopTimeScale = .02f;
+    [Min(0f)] [SerializeField] private float hitShakeSeconds = .18f;
+    [Min(0f)] [SerializeField] private float hitShakeDistance = .16f;
+    private bool hitStopActive;
+    private float hitStopUntil, timeScaleBeforeHitStop, appliedHitStopTimeScale;
+    private float hitShakeUntil;
+    private Vector3 cameraFollowPosition;
+    private bool cameraFollowInitialized;
+    public float TimeScaleForPause => hitStopActive && Mathf.Approximately(Time.timeScale, appliedHitStopTimeScale)
+        ? timeScaleBeforeHitStop : Time.timeScale;
+
     [Header("Ball Dash")]
     [Min(0)] [SerializeField] private int dashUsesPerRun = 4;
     [Min(0f)] [SerializeField] private float dashCooldownSeconds = 5f;
@@ -151,6 +164,8 @@ public class BonkRobotController : MonoBehaviour
 
     public void ResetForEncounter(Vector3 position, Quaternion rotation)
     {
+        EndHitStop();
+        hitShakeUntil = float.NegativeInfinity;
         snaredUntil = netImmuneUntil = float.NegativeInfinity;
         knockbackUntil = 0f;
         DizzinessPhase = PlayerDizzinessPhase.Normal;
@@ -166,6 +181,7 @@ public class BonkRobotController : MonoBehaviour
         ballForm.transform.SetPositionAndRotation(position, rotation);
         cameraTarget = standingForm.transform;
         cameraVelocity = Vector3.zero;
+        if (cameraTransform != null) cameraFollowPosition = cameraTransform.position;
     }
 
     [Header("Forms")]
@@ -246,10 +262,16 @@ public class BonkRobotController : MonoBehaviour
         cameraTarget = IsBallForm
             ? ballForm.transform
             : standingForm.transform;
+        if (cameraTransform != null)
+        {
+            cameraFollowPosition = cameraTransform.position;
+            cameraFollowInitialized = true;
+        }
     }
 
     private void OnEnable()
     {
+        if (ballController != null) ballController.EnemyImpact += OnEnemyImpact;
         if (switchFormAction == null)
         {
             return;
@@ -261,6 +283,8 @@ public class BonkRobotController : MonoBehaviour
 
     private void OnDisable()
     {
+        if (ballController != null) ballController.EnemyImpact -= OnEnemyImpact;
+        EndHitStop();
         if (switchFormAction == null)
         {
             return;
@@ -329,6 +353,7 @@ public class BonkRobotController : MonoBehaviour
 
     private void Update()
     {
+        if (hitStopActive && Time.unscaledTime >= hitStopUntil) EndHitStop();
         if (IsEncounterLocked || IsSnared) return;
         bool dashPressed = Keyboard.current != null
             ? Keyboard.current.qKey.wasPressedThisFrame
@@ -427,12 +452,48 @@ public class BonkRobotController : MonoBehaviour
         Vector3 desiredPosition =
             cameraTarget.position + cameraOffset;
 
-        cameraTransform.position = Vector3.SmoothDamp(
-            cameraTransform.position,
+        if (!cameraFollowInitialized)
+        {
+            cameraFollowPosition = cameraTransform.position;
+            cameraFollowInitialized = true;
+        }
+        cameraFollowPosition = Vector3.SmoothDamp(
+            cameraFollowPosition,
             desiredPosition,
             ref cameraVelocity,
             cameraSmoothTime
         );
-        
+
+        float shakeRemaining = hitShakeUntil - Time.unscaledTime;
+        if (shakeRemaining > 0f && hitShakeSeconds > 0f)
+        {
+            float strength = Mathf.Clamp01(shakeRemaining / hitShakeSeconds);
+            Vector2 offset = Random.insideUnitCircle * (hitShakeDistance * strength);
+            cameraTransform.position = cameraFollowPosition
+                + cameraTransform.right * offset.x + cameraTransform.up * offset.y;
+        }
+        else cameraTransform.position = cameraFollowPosition;
+    }
+
+    private void OnEnemyImpact(EnemyBumper enemy, EnemyHitResult hit)
+    {
+        if (hit == EnemyHitResult.Rejected || Time.timeScale <= 0f) return;
+        float now = Time.unscaledTime;
+        hitShakeUntil = Mathf.Max(hitShakeUntil, now + hitShakeSeconds);
+        if (hitStopSeconds <= 0f) return;
+        hitStopUntil = Mathf.Max(hitStopUntil, now + hitStopSeconds);
+        if (hitStopActive) return;
+        timeScaleBeforeHitStop = Time.timeScale;
+        appliedHitStopTimeScale = Mathf.Min(timeScaleBeforeHitStop, hitStopTimeScale);
+        hitStopActive = true;
+        Time.timeScale = appliedHitStopTimeScale;
+    }
+
+    private void EndHitStop()
+    {
+        if (!hitStopActive) return;
+        if (Mathf.Approximately(Time.timeScale, appliedHitStopTimeScale))
+            Time.timeScale = timeScaleBeforeHitStop;
+        hitStopActive = false;
     }
 }
