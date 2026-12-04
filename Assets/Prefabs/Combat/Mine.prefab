@@ -43,7 +43,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a734be415c1c242b080a55494e49dcbf, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatHazard
   isMine: 1
   armSeconds: 1.5
@@ -51,6 +51,12 @@ MonoBehaviour:
   flightSeconds: 2
   radiusInDiameters: 1.5
   visual: {fileID: 3651587659883835267}
+  showTrajectory: 1
+  trajectorySegments: 32
+  explosionVfxPrefab: {fileID: 191186, guid: 079954accd64b32419ec069129c81273, type: 3}
+  explosionVfxLifetime: 3
+  explosionVfxScale: 0.13
+  mineBlinkInterval: 0.2
 --- !u!1 &1717644279185945079
 GameObject:
   m_ObjectHideFlags: 0
