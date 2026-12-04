@@ -311,6 +311,14 @@ public class BouncingBallController : MonoBehaviour
         EnemyBumper enemy =
             collision.collider.GetComponentInParent<EnemyBumper>();
 
+        PhysicsMaterial impactSurface = collision.collider.sharedMaterial;
+        if (enemy == null && impactSurface != null && impactSurface.name == "LowBounce")
+        {
+            if (isBallMode)
+                SetPlanarVelocity(simulationVelocity);
+            return;
+        }
+        
         bool rejectedHit = false;
         if (enemy != null)
         {
