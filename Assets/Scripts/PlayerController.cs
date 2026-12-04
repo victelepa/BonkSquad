@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Serialization;
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
@@ -9,12 +8,8 @@ public class PlayerController : MonoBehaviour
     [Min(0f)] [SerializeField] private float groundAcceleration = 28f;
     [Min(0f)] [SerializeField] private float groundDeceleration = 20f;
     [Header("High-Speed Drift")]
-    [FormerlySerializedAs("driftTurnSpeed")]
-    [Range(0f, 720f)] [SerializeField] private float momentumTurnSpeed = 240f;
-    [Min(0f)] [SerializeField] private float driftHoldSeconds = .4f;
-    [Min(0f)] [SerializeField] private float driftHoldDeceleration = 1.5f;
-    [Min(0f)] [SerializeField] private float driftFacingTurnSpeed = 540f;
-    [Range(0f, 180f)] [SerializeField] private float driftMaxSlipAngle = 55f;
+    [Min(0f)] [SerializeField] private float driftFacingTurnSpeed = 360f;
+    [Min(0f)] [SerializeField] private float driftExitBoost = 3f;
 
     private CharacterController controller;
     private Transform cameraTransform;
@@ -22,7 +17,7 @@ public class PlayerController : MonoBehaviour
     private float verticalVelocity;
     private Vector3 planarVelocity;
     private bool carryingMomentum;
-    private float driftHoldRemaining;
+    private bool driftBoostEligible;
     private bool resolvedSideHit;
     private bool controlLocked;
 
@@ -35,14 +30,14 @@ public class PlayerController : MonoBehaviour
     {
         planarVelocity = Vector3.zero;
         carryingMomentum = false;
-        driftHoldRemaining = 0f;
+        driftBoostEligible = false;
     }
 
     public void ApplyKnockback(Vector3 direction, float strength)
     {
         planarVelocity = PlayerMovementMath.KnockbackVelocity(planarVelocity, direction, strength, SpeedSettings.MaximumSpeed);
         carryingMomentum = true;
-        driftHoldRemaining = 0f;
+        driftBoostEligible = false;
     }
 
     public void SetControlLocked(bool locked)
@@ -51,7 +46,7 @@ public class PlayerController : MonoBehaviour
         if (!locked) return;
         planarVelocity = Vector3.zero;
         carryingMomentum = false;
-        driftHoldRemaining = 0f;
+        driftBoostEligible = false;
         resolvedSideHit = false;
     }
 
@@ -67,11 +62,21 @@ public class PlayerController : MonoBehaviour
     public void EnterStandingMode(Vector3 inheritedVelocity)
     {
         planarVelocity = PlayerMovementMath.Planar(inheritedVelocity);
-        // Preserve inherited speed even when below base; passive decay never boosts it.
-        carryingMomentum = planarVelocity.sqrMagnitude > 0f;
-        driftHoldRemaining = planarVelocity.magnitude > SpeedSettings.RobotBaseSpeed
-            ? driftHoldSeconds : 0f;
+        carryingMomentum = planarVelocity.magnitude > SpeedSettings.RobotBaseSpeed;
+        driftBoostEligible = carryingMomentum;
         verticalVelocity = -2f;
+    }
+
+    public Vector3 GetBallLaunchVelocity()
+    {
+        if (!driftBoostEligible || planarVelocity.magnitude <= SpeedSettings.RobotBaseSpeed)
+            return planarVelocity;
+
+        Vector3 heading = PlayerMovementMath.Planar(transform.forward).normalized;
+        if (heading.sqrMagnitude < 0.0001f) heading = planarVelocity.normalized;
+        float launchSpeed = Mathf.Min(SpeedSettings.MaximumSpeed,
+            planarVelocity.magnitude + driftExitBoost);
+        return heading * launchSpeed;
     }
 
     private void Awake()
@@ -101,25 +106,18 @@ public class PlayerController : MonoBehaviour
         bool wasCarryingMomentum = carryingMomentum;
         if (carryingMomentum)
         {
-            Vector3 direction = speed > 0f ? planarVelocity / speed : transform.forward;
-            if (inputDirection.sqrMagnitude > 0f)
-                direction = Vector3.RotateTowards(direction, inputDirection,
-                    momentumTurnSpeed * Mathf.Deg2Rad * Time.deltaTime, 0f).normalized;
-            float holdTime = Mathf.Min(Time.deltaTime, driftHoldRemaining);
-            driftHoldRemaining -= holdTime;
-            if (holdTime > 0f)
-                speed = Mathf.Max(SpeedSettings.RobotBaseSpeed,
-                    speed - driftHoldDeceleration * holdTime);
-            speed = SpeedSettings.DecelerateRobot(speed, Time.deltaTime - holdTime);
-            planarVelocity = direction * speed;
-            // Keep coasting at base speed without input. Active input can return to
-            // normal robot locomotion once inherited excess speed is fully gone.
-            if (speed <= SpeedSettings.RobotBaseSpeed && inputDirection.sqrMagnitude > 0f)
+            // Braking changes speed only; the robot can face a new direction while
+            // its inherited travel direction continues until the next form switch.
+            speed = SpeedSettings.DecelerateRobot(speed, Time.deltaTime);
+            planarVelocity = planarVelocity.normalized * speed;
+            if (speed <= SpeedSettings.RobotBaseSpeed)
+            {
                 carryingMomentum = false;
+                driftBoostEligible = false;
+            }
         }
         else
         {
-            driftHoldRemaining = 0f;
             planarVelocity = Vector3.MoveTowards(planarVelocity,
                 inputDirection * SpeedSettings.RobotBaseSpeed,
                 (inputDirection.sqrMagnitude > 0f ? groundAcceleration : groundDeceleration) * Time.deltaTime);
@@ -132,20 +130,16 @@ public class PlayerController : MonoBehaviour
         // Do not replace the reflected velocity with controller.velocity afterward.
         controller.Move((planarVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
 
-        Vector3 facing = planarVelocity.sqrMagnitude > 0f ? planarVelocity.normalized : inputDirection;
         if (wasCarryingMomentum && speed > SpeedSettings.RobotBaseSpeed &&
             inputDirection.sqrMagnitude > 0f)
         {
-            // Face into the turn while the inherited velocity follows behind.
-            Vector3 driftFacing = Vector3.RotateTowards(facing, inputDirection,
-                driftMaxSlipAngle * Mathf.Deg2Rad, 0f);
             transform.rotation = Quaternion.RotateTowards(transform.rotation,
-                Quaternion.LookRotation(driftFacing), driftFacingTurnSpeed * Time.deltaTime);
+                Quaternion.LookRotation(inputDirection), driftFacingTurnSpeed * Time.deltaTime);
         }
-        else if (facing.sqrMagnitude > 0f)
+        else if (inputDirection.sqrMagnitude > 0f)
         {
             transform.rotation = Quaternion.Slerp(transform.rotation,
-                Quaternion.LookRotation(facing), turnSpeed * Time.deltaTime);
+                Quaternion.LookRotation(inputDirection), turnSpeed * Time.deltaTime);
         }
     }
 

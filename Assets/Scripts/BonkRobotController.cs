@@ -282,7 +282,7 @@ public class BonkRobotController : MonoBehaviour
         if (!IsBallForm)
         {
             Vector3 inheritedVelocity = standingController != null
-                ? standingController.CurrentPlanarVelocity
+                ? standingController.GetBallLaunchVelocity()
                 : Vector3.zero;
 
             ballForm.transform.SetPositionAndRotation(
